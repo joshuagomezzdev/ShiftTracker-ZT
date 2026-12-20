@@ -1,5 +1,6 @@
 package com.joshuagomez.shifttracker.data.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -7,7 +8,11 @@ import java.math.BigDecimal
 
 @Entity(
     tableName = "shifts",
-    indices = [Index(value = ["clockInEpochMillis"]), Index(value = ["isActive"])]
+    indices = [
+        Index(value = ["clockInEpochMillis"]),
+        Index(value = ["isActive"]),
+        Index(value = ["jobId"])
+    ]
 )
 data class ShiftEntity(
     @PrimaryKey(autoGenerate = true)
@@ -19,12 +24,19 @@ data class ShiftEntity(
     val isManual: Boolean = false,
     val isActive: Boolean = false,
     val notes: String = "",
-    val createdAtEpochMillis: Long
+    val createdAtEpochMillis: Long,
+    @ColumnInfo(defaultValue = "'j0'")
+    val jobId: String = "j0",
+    @ColumnInfo(defaultValue = "'[]'")
+    val tags: List<String> = emptyList()
 )
 
 @Entity(
     tableName = "deductions",
-    indices = [Index(value = ["dateEpochMillis"]), Index(value = ["shiftId"])]
+    indices = [
+        Index(value = ["dateEpochMillis"]),
+        Index(value = ["shiftId"])
+    ]
 )
 data class DeductionEntity(
     @PrimaryKey(autoGenerate = true)
@@ -42,6 +54,56 @@ enum class DeductionCategory(val labelEs: String) {
     OTRO("Otro descuento")
 }
 
+@Entity(tableName = "jobs")
+data class JobEntity(
+    @PrimaryKey
+    val id: String,
+    val name: String,
+    val hourlyRate: BigDecimal
+)
+
+@Entity(
+    tableName = "payments",
+    indices = [
+        Index(value = ["dateIso"]),
+        Index(value = ["jobId"])
+    ]
+)
+data class PaymentEntity(
+    @PrimaryKey
+    val id: String,
+    val dateIso: String,
+    val jobId: String?,
+    val amount: BigDecimal,
+    val note: String,
+    val createdAtEpochMillis: Long
+)
+
+@Entity(
+    tableName = "payment_allocations",
+    primaryKeys = ["paymentId", "shiftId"],
+    indices = [
+        Index(value = ["paymentId"]),
+        Index(value = ["shiftId"])
+    ]
+)
+data class PaymentAllocationEntity(
+    val paymentId: String,
+    val shiftId: Long,
+    val amount: BigDecimal
+)
+
+data class PaymentWithAllocations(
+    val payment: PaymentEntity,
+    val allocations: List<PaymentAllocationEntity>
+)
+
+enum class ShiftPaymentStatus {
+    PAID,
+    PARTIAL,
+    PENDING
+}
+
 data class AppSettings(
     val hourlyRateCrc: BigDecimal = BigDecimal("1300"),
     val bakeryName: String = "Panadería",
@@ -50,7 +112,9 @@ data class AppSettings(
     val darkThemeEnabled: Boolean = true,
     val overtimeEnabled: Boolean = false,
     val overtimeMultiplier: BigDecimal = BigDecimal("1.5"),
-    val regularDailyHours: BigDecimal = BigDecimal("8")
+    val regularDailyHours: BigDecimal = BigDecimal("8"),
+    val currencyCode: String = "CRC",
+    val selectedJobId: String = "j0"
 )
 
 data class ShiftSummaryRow(
@@ -58,7 +122,11 @@ data class ShiftSummaryRow(
     val grossPayCrc: BigDecimal,
     val deductionsCrc: BigDecimal,
     val netPayCrc: BigDecimal,
-    val paidMinutes: Long
+    val paidMinutes: Long,
+    val jobName: String = "General",
+    val paidAmount: BigDecimal = BigDecimal.ZERO,
+    val balanceDue: BigDecimal = BigDecimal.ZERO,
+    val paymentStatus: ShiftPaymentStatus = ShiftPaymentStatus.PENDING
 )
 
 data class PeriodEarningsSummary(

@@ -12,7 +12,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.math.BigDecimal
 
-val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "shift_tracker_settings")
+val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "shift_tracker_settings"
+)
 
 class SettingsDataStore(private val context: Context) {
 
@@ -25,48 +27,93 @@ class SettingsDataStore(private val context: Context) {
         val OVERTIME_ENABLED = booleanPreferencesKey("overtime_enabled")
         val OVERTIME_MULTIPLIER = stringPreferencesKey("overtime_multiplier")
         val REGULAR_DAILY_HOURS = stringPreferencesKey("regular_daily_hours")
+        val CURRENCY_CODE = stringPreferencesKey("currency_code")
+        val SELECTED_JOB_ID = stringPreferencesKey("selected_job_id")
     }
 
-    val settingsFlow: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
-        AppSettings(
-            hourlyRateCrc = prefs[Keys.HOURLY_RATE]?.toBigDecimalOrNull() ?: BigDecimal("1300"),
-            bakeryName = prefs[Keys.BAKERY_NAME]?.takeIf { it.isNotBlank() } ?: "Panadería",
-            employeeName = prefs[Keys.EMPLOYEE_NAME]?.takeIf { it.isNotBlank() } ?: "Joshua Gómez",
-            logoUriString = prefs[Keys.LOGO_URI]?.takeIf { it.isNotBlank() },
-            darkThemeEnabled = prefs[Keys.DARK_THEME] ?: true,
-            overtimeEnabled = prefs[Keys.OVERTIME_ENABLED] ?: false,
-            overtimeMultiplier = prefs[Keys.OVERTIME_MULTIPLIER]?.toBigDecimalOrNull() ?: BigDecimal("1.5"),
-            regularDailyHours = prefs[Keys.REGULAR_DAILY_HOURS]?.toBigDecimalOrNull() ?: BigDecimal("8")
-        )
-    }
+    val settingsFlow: Flow<AppSettings> =
+        context.settingsDataStore.data.map { prefs ->
+            AppSettings(
+                hourlyRateCrc = prefs[Keys.HOURLY_RATE]
+                    ?.toBigDecimalOrNull() ?: BigDecimal("1300"),
+                bakeryName = prefs[Keys.BAKERY_NAME]
+                    ?.takeIf { it.isNotBlank() } ?: "Panadería",
+                employeeName = prefs[Keys.EMPLOYEE_NAME]
+                    ?.takeIf { it.isNotBlank() } ?: "Joshua Gómez",
+                logoUriString = prefs[Keys.LOGO_URI]
+                    ?.takeIf { it.isNotBlank() },
+                darkThemeEnabled = prefs[Keys.DARK_THEME] ?: true,
+                overtimeEnabled = prefs[Keys.OVERTIME_ENABLED] ?: false,
+                overtimeMultiplier = prefs[Keys.OVERTIME_MULTIPLIER]
+                    ?.toBigDecimalOrNull() ?: BigDecimal("1.5"),
+                regularDailyHours = prefs[Keys.REGULAR_DAILY_HOURS]
+                    ?.toBigDecimalOrNull() ?: BigDecimal("8"),
+                currencyCode = prefs[Keys.CURRENCY_CODE] ?: "CRC",
+                selectedJobId = prefs[Keys.SELECTED_JOB_ID] ?: "j0"
+            )
+        }
 
     suspend fun updateHourlyRate(rate: BigDecimal) {
-        context.settingsDataStore.edit { it[Keys.HOURLY_RATE] = rate.toPlainString() }
+        context.settingsDataStore.edit {
+            it[Keys.HOURLY_RATE] = rate.toPlainString()
+        }
+    }
+
+    suspend fun updateCurrency(code: String) {
+        context.settingsDataStore.edit {
+            it[Keys.CURRENCY_CODE] = if (code == "USD") "USD" else "CRC"
+        }
+    }
+
+    suspend fun updateSelectedJobId(jobId: String) {
+        context.settingsDataStore.edit {
+            it[Keys.SELECTED_JOB_ID] = jobId
+        }
     }
 
     suspend fun updateBakeryName(name: String) {
-        context.settingsDataStore.edit { it[Keys.BAKERY_NAME] = name.trim().ifEmpty { "Panadería" } }
+        context.settingsDataStore.edit {
+            it[Keys.BAKERY_NAME] = name.trim().ifEmpty { "Panadería" }
+        }
     }
 
     suspend fun updateEmployeeName(name: String) {
-        context.settingsDataStore.edit { it[Keys.EMPLOYEE_NAME] = name.trim().ifEmpty { "Joshua Gómez" } }
+        context.settingsDataStore.edit {
+            it[Keys.EMPLOYEE_NAME] = name.trim().ifEmpty { "Joshua Gómez" }
+        }
     }
 
     suspend fun updateLogoUri(uriString: String?) {
         context.settingsDataStore.edit {
-            if (uriString == null) it.remove(Keys.LOGO_URI) else it[Keys.LOGO_URI] = uriString
+            if (uriString == null) {
+                it.remove(Keys.LOGO_URI)
+            } else {
+                it[Keys.LOGO_URI] = uriString
+            }
         }
     }
 
     suspend fun updateDarkTheme(enabled: Boolean) {
-        context.settingsDataStore.edit { it[Keys.DARK_THEME] = enabled }
+        context.settingsDataStore.edit {
+            it[Keys.DARK_THEME] = enabled
+        }
     }
 
-    suspend fun updateOvertimeConfig(enabled: Boolean, multiplier: BigDecimal, regularDailyHours: BigDecimal) {
+    suspend fun updateOvertimeConfig(
+        enabled: Boolean,
+        multiplier: BigDecimal,
+        regularDailyHours: BigDecimal
+    ) {
         context.settingsDataStore.edit {
             it[Keys.OVERTIME_ENABLED] = enabled
             it[Keys.OVERTIME_MULTIPLIER] = multiplier.toPlainString()
             it[Keys.REGULAR_DAILY_HOURS] = regularDailyHours.toPlainString()
+        }
+    }
+
+    suspend fun resetToDefaults() {
+        context.settingsDataStore.edit {
+            it.clear()
         }
     }
 }
