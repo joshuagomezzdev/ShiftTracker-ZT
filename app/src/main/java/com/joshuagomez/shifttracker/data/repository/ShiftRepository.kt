@@ -413,7 +413,7 @@ class ShiftRepository(
         val file = File(outDir, "ShiftTracker-turnos-${LocalDate.now()}.csv")
         val zone = ShiftCalculator.zoneId()
         val sb = StringBuilder("﻿")
-        sb.appendLine(""Fecha";"Trabajo";"CLOCK IN";"CLOCK OUT";"Minutos pagados";"Descanso (min)";"Horas";"Tarifa por hora";"Monto";"Pagado";"Pendiente";"Estado";"Etiquetas";"Nota"")
+        sb.appendLine("\"Fecha\";\"Trabajo\";\"CLOCK IN\";\"CLOCK OUT\";\"Minutos pagados\";\"Descanso (min)\";\"Horas\";\"Tarifa por hora\";\"Monto\";\"Pagado\";\"Pendiente\";\"Estado\";\"Etiquetas\";\"Nota\"")
 
         for (r in shifts.sortedBy { it.shift.clockInEpochMillis }) {
             val s = r.shift
@@ -436,7 +436,7 @@ class ShiftRepository(
                 s.tags.joinToString(", "),
                 s.notes
             )
-            sb.appendLine(cols.joinToString(";") { ""${it.replace(""", """")}"" })
+            sb.appendLine(cols.joinToString(";") { "\"${it.replace("\"", "\"\"")}\"" })
         }
         file.writeText(sb.toString(), Charsets.UTF_8)
         file
