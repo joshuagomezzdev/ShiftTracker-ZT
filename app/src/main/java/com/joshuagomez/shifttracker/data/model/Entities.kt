@@ -98,10 +98,10 @@ data class PaymentWithAllocations(
     val allocations: List<PaymentAllocationEntity>
 )
 
-enum class ShiftPaymentStatus {
-    PAID,
-    PARTIAL,
-    PENDING
+enum class ShiftPaymentStatus(val labelEs: String) {
+    PAID("Pagado"),
+    PARTIAL("Parcial"),
+    PENDING("Pendiente")
 }
 
 data class AppSettings(
